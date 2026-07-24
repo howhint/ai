@@ -131,7 +131,7 @@ def start_face_recognition(user_data: dict[str, Any]) -> str:
     else:
         kwargs["start_new_session"] = True
 
-    subprocess.Popen([sys.executable, str(script), "--face-id", face_id], **kwargs)
+    subprocess.Popen([sys.executable, str(script)], **kwargs)
     return "Facial recognition is opening."
 
 

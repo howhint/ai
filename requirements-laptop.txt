@@ -1,2 +1,5 @@
 pyttsx3
+SpeechRecognition
+PyAudio
+opencv-contrib-python>=4.10.0.84
 opencv-python

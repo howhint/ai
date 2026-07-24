@@ -1,22 +1,35 @@
-﻿# Laptop Desktop Assistant Files
+# Laptop Desktop Assistant
 
 This folder has everything the laptop needs to run the desktop assistant.
 
-## Install
+## Before running
+
+Install Tailscale on the laptop and sign in to the same Tailscale account as
+the server computer. The `.env` file already contains the cross-town server
+address and API key, so keep the folder private.
+
+Install the Python packages with the included setup script:
 
 ```powershell
-python -m pip install -r requirements-laptop.txt
+.\install_requirements.ps1
 ```
 
-## Run
+If PowerShell blocks local scripts, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install_requirements.ps1
+```
+
+Start the assistant:
 
 ```powershell
 python desktop_assistant.py
 ```
 
-## Notes
+The assistant listens through the microphone and speaks its replies. Say
+“look at me” to turn on facial recognition. If a face is unknown, it asks for
+the person's name and one fact, then enrolls the face locally.
 
-- `.env` contains the API URL and key for connecting to the server.
-- Do not upload `.env` to a public GitHub repo.
-- Type `look at me` to open facial recognition.
-- Type `/exit` to quit.
+Set `CHATBOT_MICROPHONE=0` in `.env` to type instead. Use `/exit` to quit and
+`/clear` to clear chat history. AI command markers are handled silently and
+are never sent to text-to-speech.

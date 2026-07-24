@@ -4,6 +4,8 @@ import urllib.request
 import urllib.error
 
 from laptop_tts import Speaker
+from face_identity import current_face, save_new_person
+from microphone_input import MicrophoneInput
 from local_commands import (
     action_from_user_message,
     actions_from_bot_answer,
@@ -30,6 +32,7 @@ load_dotenv()
 API_URL = os.environ.get("OLLAMA_REMOTE_URL", "http://YOUR_TAILSCALE_IP:5050")
 API_KEY = os.environ.get("OLLAMA_REMOTE_API_KEY", "PASTE_REMOTE_API_KEY_HERE")
 SPEAK = os.environ.get("CHATBOT_SPEAK", "1") != "0"
+USE_MICROPHONE = os.environ.get("CHATBOT_MICROPHONE", "1") != "0"
 
 USER_DATA = {
     "name": "Cory",
@@ -40,6 +43,8 @@ USER_DATA = {
 
 history = []
 speaker = Speaker(enabled=SPEAK)
+microphone = MicrophoneInput(enabled=USE_MICROPHONE)
+unknown_person = {"step": None, "name": None}
 
 SYSTEM_PROMPT = """
 You are a helpful chatbot. Use the provided user data only when it is relevant.
@@ -59,15 +64,19 @@ You can also ask the laptop to run these file actions by outputting exactly one 
 
 Only use file actions when the user clearly asks for a file operation and gives enough path/detail.
 Never invent other command names or action names.
+Put command/action markers on their own line before the spoken response. The laptop
+removes these markers before text-to-speech, so never describe a marker as something
+that should be spoken.
 """.strip()
 
 
-def ask_bot(message):
+def ask_bot(message, face_data=None):
     payload = {
         "prompt": message,
         "messages": history,
         "system": SYSTEM_PROMPT,
         "user_data": USER_DATA,
+        "data": {"microphone_transcript": message, "face": face_data},
         "think": False
     }
 
@@ -104,11 +113,13 @@ def print_action_result(text):
 
 
 def main():
-    print("Desktop assistant ready. Type /exit to quit, /clear to reset, or 'look at me' to open facial recognition.")
+    print("Desktop assistant ready. Speak after 'Listening...' (or set CHATBOT_MICROPHONE=0 to type).")
     print("File commands: /list PATH, /read PATH, /move SOURCE -> DEST, /append PATH :: TEXT, /write PATH :: TEXT, /replace PATH :: OLD :: NEW")
 
     while True:
-        user_message = input("You: ").strip()
+        user_message = microphone.listen()
+        if not user_message:
+            continue
 
         if user_message == "/exit":
             break
@@ -119,12 +130,37 @@ def main():
             continue
 
         try:
+            face_data = current_face()
+            if face_data and face_data.get("status") == "unknown":
+                if unknown_person["step"] is None:
+                    unknown_person["step"] = "name"
+                    say_and_print("I don't recognize you yet. What is your name?")
+                    continue
+                if unknown_person["step"] == "name":
+                    unknown_person["name"] = user_message
+                    unknown_person["step"] = "fact"
+                    say_and_print("Nice to meet you, " + user_message + ". Tell me one fact about yourself.")
+                    continue
+                if unknown_person["step"] == "fact":
+                    face_id = save_new_person(str(unknown_person["name"]), user_message)
+                    say_and_print("Thanks. I will remember you.")
+                    print_action_result("Enrolling " + face_id + " from the camera.")
+                    unknown_person.update(step=None, name=None)
+                    continue
+            elif not face_data or face_data.get("status") != "unknown":
+                unknown_person.update(step=None, name=None)
+
             direct_action = action_from_user_message(user_message)
             if direct_action:
-                print_action_result(run_allowed_command(direct_action, USER_DATA))
-                continue
-
-            answer = ask_bot(user_message)
+                if isinstance(direct_action, str):
+                    # Keep the same silent-command + spoken-response protocol even
+                    # for phrases that the laptop can recognize without the model.
+                    answer = "[[COMMAND:" + direct_action + "]]\nOkay, I will turn on facial recognition."
+                else:
+                    print_action_result(run_allowed_command(direct_action, USER_DATA))
+                    continue
+            else:
+                answer = ask_bot(user_message, face_data)
             bot_actions = actions_from_bot_answer(answer)
             clean_answer = strip_command_markers(answer)
 
