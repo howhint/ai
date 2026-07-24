@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-if (-not (Test-Path -LiteralPath ".env")) {
-    throw "The .env connection file is missing from this folder. Copy the complete laptop folder again."
+if (-not (Test-Path -LiteralPath "connection.env") -and -not (Test-Path -LiteralPath ".env")) {
+    throw "connection.env is missing from this folder. Copy the complete laptop folder again."
 }
 
 Write-Host "Testing the cross-town server connection..."

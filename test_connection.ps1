@@ -1,8 +1,9 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+$configPath = if (Test-Path -LiteralPath "connection.env") { "connection.env" } else { ".env" }
 $settings = @{}
-Get-Content -LiteralPath ".env" | ForEach-Object {
+Get-Content -LiteralPath $configPath | ForEach-Object {
     $line = $_.Trim()
     if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
         $key, $value = $line.Split("=", 2)
@@ -13,7 +14,7 @@ Get-Content -LiteralPath ".env" | ForEach-Object {
 $url = $settings["OLLAMA_REMOTE_URL"].TrimEnd("/")
 $apiKey = $settings["OLLAMA_REMOTE_API_KEY"]
 if (-not $url -or -not $apiKey) {
-    throw ".env is missing OLLAMA_REMOTE_URL or OLLAMA_REMOTE_API_KEY."
+    throw "$configPath is missing OLLAMA_REMOTE_URL or OLLAMA_REMOTE_API_KEY."
 }
 
 $headers = @{ Authorization = "Bearer $apiKey" }

@@ -17,7 +17,9 @@ from local_commands import (
 
 def load_dotenv(path=None):
     if path is None:
-        path = Path(__file__).resolve().with_name(".env")
+        app_dir = Path(__file__).resolve().parent
+        visible_config = app_dir / "connection.env"
+        path = visible_config if visible_config.exists() else app_dir / ".env"
     if not os.path.exists(path):
         return
 
@@ -117,12 +119,12 @@ def print_action_result(text):
 
 def main():
     if "YOUR_TAILSCALE_IP" in API_URL or not API_URL.startswith(("http://", "https://")):
-        env_path = Path(__file__).resolve().with_name(".env")
+        env_path = Path(__file__).resolve().with_name("connection.env")
         raise RuntimeError(
             "The server URL was not loaded. Make sure this file exists: " + str(env_path)
         )
     if API_KEY == "PASTE_REMOTE_API_KEY_HERE":
-        raise RuntimeError("The API key was not loaded from the .env file.")
+        raise RuntimeError("The API key was not loaded from connection.env.")
 
     print("Desktop assistant ready. Hold Space to talk and release it to send.")
     print("File commands: /list PATH, /read PATH, /move SOURCE -> DEST, /append PATH :: TEXT, /write PATH :: TEXT, /replace PATH :: OLD :: NEW")

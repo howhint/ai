@@ -5,7 +5,7 @@ This folder has everything the laptop needs to run the desktop assistant.
 ## Before running
 
 Install Tailscale on the laptop and sign in to the same Tailscale account as
-the server computer. The `.env` file already contains the cross-town server
+the server computer. The `connection.env` file already contains the cross-town server
 address and API key, so keep the folder private.
 
 Install the Python packages with the included setup script:
