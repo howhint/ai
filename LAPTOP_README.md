@@ -26,9 +26,16 @@ Start the assistant:
 python desktop_assistant.py
 ```
 
-The assistant listens through the microphone and speaks its replies. Say
-“look at me” to turn on facial recognition. If a face is unknown, it asks for
-the person's name and one fact, then enrolls the face locally.
+To test the server connection separately, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\test_connection.ps1
+```
+
+Hold Space while talking, then release it to transcribe and send the message.
+The assistant speaks its replies. Say “look at me” to turn on facial
+recognition. If a face is unknown, it asks for the person's name and one fact,
+then enrolls the face locally.
 
 Set `CHATBOT_MICROPHONE=0` in `.env` to type instead. Use `/exit` to quit and
 `/clear` to clear chat history. AI command markers are handled silently and

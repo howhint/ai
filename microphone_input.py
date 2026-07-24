@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import os
+import ctypes
+import time
 
 
 class MicrophoneInput:
@@ -26,23 +27,42 @@ class MicrophoneInput:
 
         import speech_recognition as sr
 
-        print("Listening...")
+        self._wait_for_space(True)
+        print("Listening... keep holding Space.")
+        frames = []
         try:
             with self._microphone as source:
-                self._recognizer.adjust_for_ambient_noise(source, duration=0.4)
-                audio = self._recognizer.listen(
-                    source,
-                    timeout=float(os.environ.get("MIC_LISTEN_TIMEOUT", "10")),
-                    phrase_time_limit=float(os.environ.get("MIC_PHRASE_LIMIT", "20")),
+                while self._space_is_down():
+                    frames.append(source.stream.read(source.CHUNK))
+
+                audio = sr.AudioData(
+                    b"".join(frames),
+                    source.SAMPLE_RATE,
+                    source.SAMPLE_WIDTH,
                 )
+            print("Space released. Transcribing...")
+            if not frames:
+                return ""
             transcript = self._recognizer.recognize_google(audio).strip()
             print("You:", transcript)
+            self._wait_for_space(False)
             return transcript
-        except sr.WaitTimeoutError:
-            return ""
         except sr.UnknownValueError:
             print("I could not understand that.")
+            self._wait_for_space(False)
             return ""
         except (sr.RequestError, OSError) as exc:
             print("Speech recognition error; type this message instead:", exc)
             return input("You: ").strip()
+
+    @staticmethod
+    def _space_is_down() -> bool:
+        # GetAsyncKeyState's high bit is set for as long as the key is held.
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x20) & 0x8000)
+
+    def _wait_for_space(self, pressed: bool) -> None:
+        prompt = "Hold Space to talk..." if pressed else None
+        if prompt:
+            print(prompt)
+        while self._space_is_down() != pressed:
+            time.sleep(0.01)

@@ -2,6 +2,7 @@ import json
 import os
 import urllib.request
 import urllib.error
+from pathlib import Path
 
 from laptop_tts import Speaker
 from face_identity import current_face, save_new_person
@@ -14,7 +15,9 @@ from local_commands import (
 )
 
 
-def load_dotenv(path=".env"):
+def load_dotenv(path=None):
+    if path is None:
+        path = Path(__file__).resolve().with_name(".env")
     if not os.path.exists(path):
         return
 
@@ -113,7 +116,7 @@ def print_action_result(text):
 
 
 def main():
-    print("Desktop assistant ready. Speak after 'Listening...' (or set CHATBOT_MICROPHONE=0 to type).")
+    print("Desktop assistant ready. Hold Space to talk and release it to send.")
     print("File commands: /list PATH, /read PATH, /move SOURCE -> DEST, /append PATH :: TEXT, /write PATH :: TEXT, /replace PATH :: OLD :: NEW")
 
     while True:
